@@ -10,9 +10,9 @@ Avoid Kubernetes, Jenkins and unnecessary infrastructure dependencies.
 
 ## Assumptions
 
-These are defaults, not confirmed facts. Confirm them before implementation.
+Item 1 is confirmed. Items 2 and 3 are defaults; confirm them before implementation.
 
-1. **Account type:** repositories belong to a GitHub organization. A personal account can use repository-level runners only.
+1. **Account type (confirmed):** repositories belong to a personal GitHub account, so only repository-level runners are available. Organization-level runners and runner groups are not.
 2. **Docker in jobs:** the MVP gives jobs no Docker access. Phase 2 adds image builds through BuildKit. `services:`, `container:` jobs, `docker run` and Compose inside jobs are out of scope unless a project needs them.
 3. **Dedicated host:** the runner host does not run production applications or databases.
 
@@ -92,10 +92,11 @@ Runner updates:
 
 ### 4. Multi-repository support
 
-- Support repository-level and organization-level runners. Prefer organization-level runners where available, because they need a narrower GitHub App permission.
+- Use repository-level runners, with a separate registration for each repository. Organization-level runners are out of scope unless the repositories move to an organization.
+- Share host capacity fairly between repositories, so one busy repository cannot block the others.
 - Allow multiple private repositories to share one host.
 - Support custom runner labels.
-- Restrict runner access to an explicit list of authorized repositories. For organization-level runners, also enforce this with a runner group.
+- Restrict runner access to an explicit list of authorized repositories. Enforce it in the manager's configuration and by installing the GitHub App only on those repositories.
 - Support different runner profiles for backend, frontend and mobile projects. Mobile means Android only on Linux runners.
 
 ### 5. Resource management
@@ -137,7 +138,8 @@ Provide a dry-run cleanup command.
 ### 7. Security
 
 - Run containers as non-root where possible.
-- Use minimum required GitHub permissions: `organization_self_hosted_runners` for organization-level runners, or `administration` for repository-level runners.
+- Use minimum required GitHub permissions. Repository-level runners need the `administration` permission, which also allows changes to repository settings, so treat the GitHub App private key as highly sensitive.
+- Limit each installation token to the one repository and the permissions it needs.
 - Prefer GitHub App authentication with short-lived tokens.
 - Never hardcode credentials or tokens.
 - Prevent runner jobs from accessing the host filesystem, production databases or unrelated secrets.
@@ -247,7 +249,7 @@ github-action-runner/
 
 Review maintained open-source runner solutions and official GitHub documentation. Prefer reusable components over building a custom orchestration system unnecessarily.
 
-Evaluate [`actions/scaleset`](https://github.com/actions/scaleset) first. It is GitHub's Go client for runner scale sets, polls GitHub instead of requiring a public webhook endpoint, and does not need Kubernetes. It is in public preview, so confirm its current status and that it supports the required custom labels. Use webhooks only if polling is unsuitable.
+Evaluate [`actions/scaleset`](https://github.com/actions/scaleset) first. It is GitHub's Go client for runner scale sets, polls GitHub instead of requiring a public webhook endpoint, and does not need Kubernetes. It is in public preview, so confirm its current status and that it supports repository-level scale sets on a personal account and the required custom labels. Use webhooks only if polling is unsuitable.
 
 Check GitHub's current Actions billing page. GitHub announced a per-minute charge for self-hosted runners on private repositories in December 2025, then postponed it. Include any active charge in the cost estimate.
 

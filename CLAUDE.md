@@ -12,14 +12,15 @@ A self-hosted GitHub Actions runner system for multiple private repositories, us
 
 ## Before implementing
 
-- The "Assumptions" section of `docs/spec.md` (organization account, no Docker access inside MVP jobs, dedicated host) holds unconfirmed defaults. Confirm them with the user first.
+- The repositories are under a personal GitHub account (confirmed), so only repository-level runners are possible: no organization-level runners or runner groups.
+- Two defaults in the "Assumptions" section of `docs/spec.md` are still unconfirmed: no Docker access inside MVP jobs, and a dedicated host. Confirm them with the user first.
 - Work follows the phases in `docs/spec.md`: evaluate existing solutions (starting with `actions/scaleset`) and record the decision, then build the MVP, then expand. Do not write the manager before Phase 0 is decided, or add Phase 2 features before the MVP checks pass.
 - The project tree in `docs/spec.md` is provisional. Do not scaffold it wholesale.
 - Do not deploy to production or create paid cloud resources without explicit approval.
 
 ## Intended architecture
 
-A trusted manager holds the GitHub App key and Docker API access. It creates one container per job, using a single-use runner registration, and removes it afterwards. Dependency caches live in Docker volumes that outlast those containers. GitHub holds the job queue; the manager only decides when there is capacity to start another runner.
+A trusted manager holds the GitHub App key (with the broad `administration` permission) and Docker API access. It creates one container per job, using a single-use runner registration, and removes it afterwards. Dependency caches live in Docker volumes that outlast those containers. GitHub holds the job queue; the manager only decides when there is capacity to start another runner.
 
 These constraints cut across components:
 
